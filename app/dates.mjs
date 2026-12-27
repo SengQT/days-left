@@ -6,8 +6,8 @@ export function daysInMonth(year, month) {
 }
 
 export function parse(text) {
-    return text.split("\n").map(line => line.trim()).filter(line => line !== "").map(line => {
-        const [, month, day, words] = /^(\d\d)-(\d\d) (.+)$/.exec(line) ?? []
+    return text.split(/\r\n?|\n/).map(line => line.trim()).filter(line => line !== "").map(line => {
+        const [, month, day, words] = /^(\d\d)-(\d\d) ([^]+)$/.exec(line) ?? []
         const real = month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth(LEAP_YEAR, Number(month))
         return real ? { id: nextId++, month: Number(month), day: Number(day), text: words }
             : { id: nextId++, month: 0, day: 0, text: line }
@@ -24,15 +24,8 @@ export function add(items, month, day, text) {
     return words === "" ? items : [...items, { id: nextId++, month, day, text: words }]
 }
 
-export function remove(items, id) {
-    return items.filter(item => item.id !== id)
-}
-
-export function putBack(items, item, index) {
-    return [...items.slice(0, index), item, ...items.slice(index)]
-}
-
 export function daysLeft(item, today) {
+    if (!item.month) return -1
     const from = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
     const inYear = year => Date.UTC(year, item.month - 1, Math.min(item.day, daysInMonth(year, item.month)))
     const thisYear = inYear(today.getFullYear())
@@ -40,6 +33,6 @@ export function daysLeft(item, today) {
 }
 
 export function upcoming(items, today) {
-    return items.map(item => ({ id: item.id, text: item.text, left: item.month ? daysLeft(item, today) : -1 }))
-        .sort((a, b) => (a.left < 0) - (b.left < 0) || a.left - b.left)
+    return items.map((item, index) => ({ item, index, left: daysLeft(item, today) }))
+        .sort((a, b) => (a.left < 0) - (b.left < 0) || a.left - b.left || a.index - b.index).map(({ item }) => item)
 }

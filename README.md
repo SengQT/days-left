@@ -12,8 +12,8 @@ For Hyprland, made with [Quickshell](https://quickshell.org).
 ## Use
 
 - It pops up at the bottom right with the first window after login or after opening the lid, soonest first.
-- Click the date at the bottom right, or press `Super + D`, to open it. `Esc` closes it.
-- **Add a date**: type what the day is, pick it in the calendar, Enter. It repeats every year.
+- Press `Super + D`, or click the date at the bottom right while a window is open, to open it. `Esc` closes it.
+- **Add a date**: type what the day is, pick it in the calendar (or with the arrow keys and `Page Up` / `Page Down`), Enter. It repeats every year.
 - The bin deletes a date, with an undo until you close it.
 
 ## With or without a GPU
