@@ -19,9 +19,12 @@ FocusScope {
         picked = date
         shown = date
     }
+    function showPicked() { shown = picked ?? new Date() }
+    function inShown(date) { return date !== null && date.getFullYear() === year && date.getMonth() === month }
     function step(days) {
-        const from = picked ?? new Date()
-        pick(new Date(from.getFullYear(), from.getMonth(), from.getDate() + (picked ? days : 0), 12))
+        if (inShown(picked)) return pick(new Date(year, month, picked.getDate() + days, 12))
+        const now = new Date()
+        pick(new Date(year, month, inShown(now) ? now.getDate() : 1, 12))
     }
     function turn(months) {
         shown = new Date(year, month + months, 1, 12)
@@ -41,17 +44,23 @@ FocusScope {
         event.accepted = true
     }
 
-    IconButton { id: back; glyph: 0xF0141; label: "Month before"; onClicked: root.turn(-1) }
+    Rectangle {
+        anchors { fill: parent; margins: -6 }
+        visible: root.activeFocus
+        radius: 8
+        color: "transparent"
+        border { width: 2; color: Theme.accentText }
+    }
+    IconButton { glyph: 0xF0141; label: "Month before"; onClicked: root.turn(-1) }
     Text {
         anchors.horizontalCenter: parent.horizontalCenter
         text: Qt.formatDate(root.shown, "MMMM yyyy")
         color: Theme.slate
-        font { family: Theme.textFont; pixelSize: 15; weight: Font.Bold; underline: root.activeFocus }
+        font { family: Theme.textFont; pixelSize: 15; weight: Font.Bold }
     }
     IconButton { anchors.right: parent.right; glyph: 0xF0142; label: "Next month"; onClicked: root.turn(1) }
 
     Row {
-        id: names
         y: 30
         Repeater {
             model: 7
@@ -76,8 +85,7 @@ FocusScope {
                 id: box
                 required property int index
                 readonly property int day: index - root.offset + 1
-                readonly property bool chosen: root.picked !== null && root.picked.getFullYear() === root.year
-                                               && root.picked.getMonth() === root.month && root.picked.getDate() === day
+                readonly property bool chosen: root.inShown(root.picked) && root.picked.getDate() === day
                 width: root.cell
                 height: 32
                 radius: Math.min(8, Theme.radius)

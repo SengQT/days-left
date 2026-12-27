@@ -37,7 +37,6 @@ PanelWindow {
     function popUpIfDue() {
         if (!waiting || !loaded || !windowHere) return
         waiting = false
-        Dates.today = new Date()
         if (Dates.items.length > 0 || Dates.error !== "") open = true
     }
     function focusFirst() {
@@ -48,13 +47,19 @@ PanelWindow {
     onWaitingChanged: popUpIfDue()
     onLoadedChanged: popUpIfDue()
     onWindowHereChanged: popUpIfDue()
-    onBackingWindowVisibleChanged: if (backingWindowVisible) focusFirst()
+    onBackingWindowVisibleChanged: if (backingWindowVisible && active) focusFirst()
     onActiveChanged: if (active) focusFirst()
-    onAddingChanged: focusFirst()
+    onAddingChanged: {
+        if (adding) {
+            active = true
+            calendar.showPicked()
+        }
+        if (active) focusFirst()
+    }
     onOpenChanged: {
-        Dates.deleted = null
+        Dates.deleted = []
         if (!open) return
-        Dates.today = new Date()
+        waiting = false
         adding = Dates.ready && Dates.items.length === 0
     }
 
@@ -98,24 +103,19 @@ PanelWindow {
             else root.close()
         }
 
-        TapHandler { onPressedChanged: if (pressed) root.active = true }
-        MouseArea { anchors.fill: parent }
+        MouseArea { anchors.fill: parent; onPressed: if (root.open) root.active = true }
 
         Column {
             id: body
             anchors { top: parent.top; left: parent.left; right: parent.right; margins: 18 }
             spacing: 12
 
+            ErrorText { message: Dates.error; width: parent.width }
             Text {
-                visible: Dates.error !== ""
-                width: parent.width
-                wrapMode: Text.Wrap
-                text: Dates.error
-                textFormat: Text.PlainText
-                color: Theme.sun
-                font { family: Theme.textFont; pixelSize: 13 }
-                Accessible.role: Accessible.AlertMessage
-                Accessible.name: text
+                visible: Dates.ready && !root.adding && list.count === 0
+                text: "No dates yet"
+                color: Theme.steel
+                font { family: Theme.textFont; pixelSize: 14 }
             }
 
             ListView {
@@ -127,16 +127,19 @@ PanelWindow {
                 spacing: 4
                 boundsBehavior: Flickable.StopAtBounds
                 activeFocusOnTab: true
-                model: Dates.upcoming
+                model: ScriptModel { objectProp: "id"; values: Dates.upcoming }
+                onCountChanged: if (count === 0 && root.active && !root.adding) closer.forceActiveFocus()
                 Accessible.role: Accessible.List
                 Accessible.name: "Dates"
-                Keys.onDeletePressed: if (currentItem) Dates.remove(currentItem.modelData.id)
+                Keys.onDeletePressed: event => { if (!event.isAutoRepeat && currentItem) Dates.remove(currentItem.modelData.id) }
+                ScrollMark { view: list }
                 delegate: Rectangle {
                     id: entry
                     required property var modelData
-                    readonly property int days: modelData.left
+                    readonly property int days: Dates.daysLeft(modelData)
                     readonly property bool focusedRow: ListView.isCurrentItem && list.activeFocus
                     width: list.width
+                    focus: ListView.isCurrentItem
                     height: Math.max(58, about.height + 14)
                     radius: 8
                     color: hover.hovered || focusedRow ? Qt.alpha(Theme.sakura, 0.22) : "transparent"
@@ -180,7 +183,9 @@ PanelWindow {
                         }
                         Text {
                             id: when
-                            text: entry.days < 0 ? "No date" : root.dateText(entry.days)
+                            width: parent.width
+                            wrapMode: Text.Wrap
+                            text: entry.days < 0 ? "Can't read this date. Delete it and add it again." : root.dateText(entry.days)
                             color: Theme.slate
                             font { family: Theme.textFont; pixelSize: 15 }
                         }
@@ -188,7 +193,7 @@ PanelWindow {
                     IconButton {
                         id: bin
                         anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                        opacity: hover.hovered || entry.focusedRow ? 1 : 0
+                        lit: entry.focusedRow
                         glyph: 0xF0A7A
                         label: "Delete"
                         onClicked: Dates.remove(entry.modelData.id)
@@ -197,10 +202,10 @@ PanelWindow {
             }
 
             TextButton {
-                visible: !root.adding && Dates.deleted !== null
+                visible: !root.adding && Dates.deleted.length > 0
                 width: parent.width
                 elide: Text.ElideRight
-                text: "Undo delete: " + (Dates.deleted?.item.text ?? "")
+                text: "Undo delete: " + (Dates.deleted[Dates.deleted.length - 1]?.item.text ?? "")
                 onClicked: Dates.undoDelete()
             }
 
@@ -241,6 +246,7 @@ PanelWindow {
                 visible: root.adding
                 width: parent.width
                 Keys.onReturnPressed: root.save()
+                Keys.onEnterPressed: root.save()
             }
 
             Row {
@@ -252,9 +258,13 @@ PanelWindow {
                         : "Save, every year on " + Qt.formatDate(calendar.picked, "d MMMM")
                     onClicked: root.save()
                 }
-                TextButton { visible: !root.adding; text: "Add a date"; onClicked: root.adding = true }
+                TextButton { visible: !root.adding && Dates.ready; text: "Add a date"; onClicked: root.adding = true }
                 TextButton { id: closer; visible: !root.adding; text: "Close"; onClicked: root.close() }
-                TextButton { visible: root.adding && Dates.items.length > 0; text: "Back"; onClicked: root.adding = false }
+                TextButton {
+                    visible: root.adding
+                    text: Dates.items.length > 0 ? "Back" : "Close"
+                    onClicked: Dates.items.length > 0 ? root.adding = false : root.close()
+                }
             }
         }
     }

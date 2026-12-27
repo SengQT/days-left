@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict"
-import { add, daysLeft, parse, putBack, remove, serialize, upcoming } from "../app/dates.mjs"
+import { add, daysLeft, parse, serialize, upcoming } from "../app/dates.mjs"
 
 const left = (month, day, today) => daysLeft({ month, day }, new Date(`${today}T23:30:00`))
 
@@ -17,12 +17,11 @@ assert.equal(left(2, 29, "2027-03-01"), 365)
 
 const file = "03-14 Mom's birthday\n02-29 leap\n13-40 not a day\n04-31 nor this\njust words\n"
 const items = parse(file)
+const someDay = new Date("2026-12-27T08:00:00")
 assert.equal(serialize(items), file)
-assert.deepEqual(upcoming(items, new Date("2026-12-27T08:00:00")).map(item => [item.text, item.left]),
+assert.deepEqual(upcoming(items, someDay).map(item => [item.text, daysLeft(item, someDay)]),
     [["leap", 63], ["Mom's birthday", 77], ["13-40 not a day", -1], ["04-31 nor this", -1], ["just words", -1]])
 assert.equal(serialize(add([], 3, 4, "  a\nb ")), "03-04 a b\n")
 assert.equal(add(items, 3, 4, "  "), items)
-const without = remove(items, items[1].id)
-assert.equal(without.length, items.length - 1)
-assert.deepEqual(putBack(without, items[1], 1), items)
+assert.deepEqual(upcoming(parse("03-04 a\n03-04 b\n03-04 c\n"), new Date()).map(item => item.text), ["a", "b", "c"])
 console.log("dates: ok")
