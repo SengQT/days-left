@@ -1,0 +1,8 @@
+singleton Theme 1.0 Theme.qml
+singleton Dates 1.0 Dates.qml
+Calendar 1.0 Calendar.qml
+ClockButton 1.0 ClockButton.qml
+DatesPopup 1.0 DatesPopup.qml
+IconButton 1.0 IconButton.qml
+ListFile 1.0 ListFile.qml
+TextButton 1.0 TextButton.qml
