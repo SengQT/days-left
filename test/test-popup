@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+repo=$(cd "$(dirname "$0")/.." && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cp -r "$repo/app" "$tmp/app"
+cp "$repo/test/popup.qml" "$tmp/app/shell.qml"
+sed -i -e 's/^PanelWindow {/FloatingWindow {/' -e '/^    WlrLayershell\./d' -e '/^    exclusiveZone:/d' \
+    -e 's/^    anchors { top: true; bottom: true.*/    implicitWidth: 1920; implicitHeight: 969/' "$tmp/app/DatesPopup.qml"
+mkdir -p "$tmp/data/days-left"
+for n in {01..20}; do printf '01-%s first %s\n02-%s second %s\n' "$n" "$n" "$n" "$n"; done >"$tmp/data/days-left/dates.txt"
+echo >>"$tmp/data/days-left/dates.txt"
+export XDG_DATA_HOME="$tmp/data" QT_QPA_PLATFORM=offscreen
+timeout 15 qs -p "$tmp/app" >"$tmp/log" 2>&1 || true
+if ! grep -q 'popup: ok' "$tmp/log" || grep -qE 'TypeError|ReferenceError|binding loop' "$tmp/log"; then cat "$tmp/log" >&2; exit 1; fi
+echo "popup: ok"

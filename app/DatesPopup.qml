@@ -131,7 +131,15 @@ PanelWindow {
                 onCountChanged: if (count === 0 && root.active && !root.adding) closer.forceActiveFocus()
                 Accessible.role: Accessible.List
                 Accessible.name: "Dates"
-                Keys.onDeletePressed: event => { if (!event.isAutoRepeat && currentItem) Dates.remove(currentItem.modelData.id) }
+                onActiveFocusChanged: if (activeFocus) positionViewAtIndex(currentIndex, ListView.Contain)
+                function deleteCurrent() {
+                    if (!currentItem) return
+                    const top = currentItem.y - contentY
+                    const shown = top + currentItem.height > 0 && top < height
+                    positionViewAtIndex(currentIndex, ListView.Contain)
+                    if (shown) Dates.remove(currentItem.modelData.id)
+                }
+                Keys.onDeletePressed: event => { if (!event.isAutoRepeat) deleteCurrent() }
                 ScrollMark { view: list }
                 delegate: Rectangle {
                     id: entry
@@ -206,7 +214,10 @@ PanelWindow {
                 width: parent.width
                 elide: Text.ElideRight
                 text: "Undo delete: " + (Dates.deleted[Dates.deleted.length - 1]?.item.text ?? "")
-                onClicked: Dates.undoDelete()
+                onClicked: {
+                    Dates.undoDelete()
+                    if (Dates.deleted.length === 0) list.forceActiveFocus()
+                }
             }
 
             Rectangle {
@@ -223,7 +234,6 @@ PanelWindow {
                     verticalAlignment: TextInput.AlignVCenter
                     clip: true
                     activeFocusOnTab: true
-                    maximumLength: 200
                     color: Theme.slate
                     selectionColor: Theme.accentText
                     selectedTextColor: Theme.mist
