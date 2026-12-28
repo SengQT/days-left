@@ -16,6 +16,16 @@ For Hyprland, made with [Quickshell](https://quickshell.org).
 - **Add a date**: type what the day is, pick it in the calendar (or with the arrow keys and `Page Up` / `Page Down`), Enter. It repeats every year.
 - The bin deletes a date, with an undo until you close it.
 
+## Settings
+
+The pop-up moves at 60 frames per second. For a faster screen, create `~/.config/days-left/config.json`:
+
+```json
+{ "fps": 144 }
+```
+
+Any whole number from 30 to 240 works. Your screen and Hyprland can still hold it lower. Restart Days Left or log in again after creating the file. Later changes to it work at once.
+
 ## With or without a GPU
 
 One version for both. It draws on the processor, so it needs no graphics card or driver, and uses about 30 to 45 MB of memory.

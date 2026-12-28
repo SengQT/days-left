@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import "motion.mjs" as Motion
 
 PanelWindow {
     id: root
@@ -57,6 +58,7 @@ PanelWindow {
         if (active) focusFirst()
     }
     onOpenChanged: {
+        shown.go(open ? 1 : 0, 260, Motion.outCubic)
         Dates.deleted = []
         if (!open) return
         waiting = false
@@ -73,6 +75,7 @@ PanelWindow {
     WlrLayershell.layer: active ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.keyboardFocus: active ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+    Glide { id: shown }
     MouseArea {
         id: outside
         anchors.fill: parent
@@ -88,16 +91,14 @@ PanelWindow {
     }
     Rectangle {
         id: card
-        anchors { right: parent.right; bottom: parent.bottom; rightMargin: 10; bottomMargin: root.open ? 10 : -30 }
+        anchors { right: parent.right; bottom: parent.bottom; rightMargin: 10; bottomMargin: 40 * shown.value - 30 }
         width: 420
         height: body.implicitHeight + 36
-        opacity: root.open ? 1 : 0
+        opacity: shown.value
         radius: Math.min(16, Theme.radius + 2)
         color: Theme.mist
         border.width: 1
         border.color: Qt.alpha(Theme.slate, 0.18)
-        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-        Behavior on anchors.bottomMargin { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
         Keys.onEscapePressed: {
             if (root.adding && Dates.items.length > 0) root.adding = false
             else root.close()
@@ -126,6 +127,8 @@ PanelWindow {
                 clip: true
                 spacing: 4
                 boundsBehavior: Flickable.StopAtBounds
+                highlightMoveDuration: 0
+                highlightResizeDuration: 0
                 activeFocusOnTab: true
                 model: ScriptModel { objectProp: "id"; values: Dates.upcoming }
                 onCountChanged: if (count === 0 && root.active && !root.adding) closer.forceActiveFocus()

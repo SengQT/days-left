@@ -10,9 +10,11 @@ ShellRoot {
             popup.open = true
             popup.active = true
             popup.adding = false
+            check("it starts hidden and slides in", card().opacity < 0.5)
             list = find(popup.contentItem, item => item.highlightMoveDuration !== undefined)
         },
         () => {
+            check("it is fully open", card().opacity === 1 && card().anchors.bottomMargin === 10)
             const input = find(popup.contentItem, item => item.maximumLength !== undefined)
             input.text = "a".repeat(250)
             check("a long name is kept whole", input.text.length === 250)
@@ -33,6 +35,10 @@ ShellRoot {
             check("it shows that date first", list.contentY <= list.currentItem.y)
             list.deleteCurrent()
             check("the next Delete removes it", Dates.items.length === 39)
+            popup.close()
+        },
+        () => {
+            check("it closes completely", card().opacity === 0 && !popup.visible)
             console.log(failed ? "popup: FAILED" : "popup: ok")
             Qt.quit()
         }
@@ -46,13 +52,14 @@ ShellRoot {
         }
         return null
     }
+    function card() { return find(popup.contentItem, item => item.activeFocusOnTab === false && item.radius > 0 && item.width === 420 && item.children.length > 1) }
     function check(name, passed) {
         if (passed) return
         failed = true
-        console.log("FAIL:", name, "| dates:", Dates.items.length, "| scrolled:", list.contentY)
+        console.log("FAIL:", name, "| dates:", Dates.items.length, "| scrolled:", list?.contentY)
     }
 
-    DatesPopup { id: popup }
+    DatesPopup { id: popup; waiting: false }
     Timer {
         interval: 600
         running: Dates.ready

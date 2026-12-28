@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
+if grep -nE 'NumberAnimation|SmoothedAnimation|SpringAnimation|Behavior on|Transition' "$repo"/app/*.qml; then
+    echo "popup: use Glide, a built-in Qt animation runs at 62 fps" >&2
+    exit 1
+fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cp -r "$repo/app" "$tmp/app"

@@ -1,7 +1,7 @@
 # Days Left
 
 Quickshell app: yearly dates with the days left (`DatesPopup.qml`), opened by an invisible button over the clock pill (`ClockButton.qml`).
-`ListFile`, `Theme`, `IconButton` and `TextButton` are copies from Pinboard (`~/Projects/pinboard`): a fix in one usually belongs in the other.
+`ListFile`, `Theme`, `IconButton`, `TextButton`, `Glide`, `Settings` and `motion.mjs` are copies from Pinboard (`~/Projects/pinboard`): a fix in one usually belongs in the other.
 
 - `~/.config/quickshell/days-left` links to `app/`, so a saved edit is live at once.
 - The `.mjs` files run in QML and in Node. QML has no object spread and no `matchAll`; `qmllint` does not catch missing methods, so check `qs -c days-left log`.
@@ -10,5 +10,6 @@ Quickshell app: yearly dates with the days left (`DatesPopup.qml`), opened by an
 - README pictures: an empty workspace and made-up data, never the real lists.
 - sakura-dotfiles only has the optional install step, and the line that loads `app/hypr.lua`. Its `sakura-theme` calls the `theme` IPC target, and its `keys` command reads the `-- text` after each bind in `hypr.lua`.
 - Memory: drawn by the CPU (`QT_QUICK_BACKEND=software` in `shell.qml`) with one malloc arena (`MALLOC_CONF` in `hypr.lua`). Loading the graphics drivers costs about 100 MB. `MultiEffect` and shaders do not draw in this mode.
+- The pop-up moves with `Glide.qml`, at the `fps` in `~/.config/days-left/config.json`. Do not use `NumberAnimation` or `Behavior`: Qt runs those at 62 fps in this mode.
 - `ListFile.save` rereads the file before and after writing. Keep both: they protect edits made outside the app and catch a save that failed.
 - `test/test-saving` runs the real saving code in Quickshell, offscreen. Node alone misses QML differences, such as its unstable `sort`.
